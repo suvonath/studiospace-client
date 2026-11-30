@@ -2,8 +2,9 @@
 import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/ui/layout/Navbar";
 
+import Footer from "@/components/ui/layout/Footer";
+import Navbar from "@/components/ui/layout/Navbar";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -35,6 +36,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans">
         <Navbar />
         {children}
+        <Footer />
       </body>
     </html>
   );
