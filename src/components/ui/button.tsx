@@ -1,3 +1,4 @@
+import * as React from "react"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
@@ -39,18 +40,45 @@ const buttonVariants = cva(
   }
 )
 
+type ButtonProps = ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & {
+    /**
+     * Render the child element as the root node instead of a `<button>`.
+     * Needed so a button styles a `next/link` without nesting one interactive
+     * element inside another (invalid HTML + hydration warnings).
+     */
+    asChild?: boolean
+  }
+
 function Button({
   className,
   variant = "default",
   size = "default",
+  asChild = false,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
+  const classes = cn(buttonVariants({ variant, size }), className)
+
+  if (asChild) {
+    if (!React.isValidElement(children)) {
+      throw new Error(
+        "Button: `asChild` requires exactly one valid child element.",
+      )
+    }
+
+    const child = children as React.ReactElement<{ className?: string }>
+
+    return React.cloneElement(child, {
+      ...props,
+      className: cn(classes, child.props.className),
+    } as Record<string, unknown>)
+  }
+
   return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
+    <ButtonPrimitive data-slot="button" className={classes} {...props}>
+      {children}
+    </ButtonPrimitive>
   )
 }
 

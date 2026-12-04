@@ -11,7 +11,7 @@ const quickLinks = [
   { name: "Home", href: "/" },
   { name: "Explore Studios", href: "/studios" },
   { name: "How It Works", href: "/how-it-works" },
-  { name: "About Us", href: "/about" },
+  { name: "About Us", href: "/about-us" },
 ];
 
 const studioCategories = [
@@ -166,10 +166,10 @@ export default function Footer() {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
           <p>© 2026 StudioSpace Inc. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <Link href="/about" className="transition-colors hover:text-foreground">
+            <Link href="/about-us" className="transition-colors hover:text-foreground">
               Terms of Service
             </Link>
-            <Link href="/about" className="transition-colors hover:text-foreground">
+            <Link href="/about-us" className="transition-colors hover:text-foreground">
               Privacy Policy
             </Link>
             <Link href="/how-it-works" className="transition-colors hover:text-foreground">
