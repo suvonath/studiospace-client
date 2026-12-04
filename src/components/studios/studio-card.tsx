@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function StudioCard({ studio }: { studio: Studio }) {
   return (
     <Card className="group flex h-full flex-col overflow-hidden border-border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-      {/* Uniform 16:10 Image Container */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
         <img
           src={studio.imageUrl}
@@ -25,7 +24,6 @@ export function StudioCard({ studio }: { studio: Studio }) {
         </div>
       </div>
 
-      {/* Equal-Height Content Body */}
       <CardContent className="flex flex-1 flex-col justify-between p-5">
         <div>
           <h3 className="line-clamp-1 font-heading text-lg font-bold tracking-tight text-foreground">
