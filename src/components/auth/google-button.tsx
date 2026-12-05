@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { api, errorMessage } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 function GoogleGlyph() {
@@ -30,8 +31,7 @@ function GoogleGlyph() {
 }
 
 /**
- * Starts the Google OAuth flow (BetterAuth) and follows it to Google and back.
- * `callbackURL` is resolved against the client origin by the auth server.
+ * Starts the Google OAuth flow (Better Auth) and follows it to Google and back.
  */
 export function GoogleButton({
   callbackURL = "/",
@@ -45,19 +45,16 @@ export function GoogleButton({
   const handleGoogle = async () => {
     setPending(true);
     try {
-      const res = await api<{ url?: string }>("/api/auth/sign-in/social", {
-        method: "POST",
-        body: { provider: "google", callbackURL, disableRedirect: true },
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
       });
 
-      if (res.url) {
-        window.location.href = res.url;
-        return;
+      if (error) {
+        throw new Error(error.message || "Could not start Google sign-in");
       }
-
-      throw new Error("Could not start Google sign-in");
-    } catch (error) {
-      toast.error(errorMessage(error, "Google sign-in is unavailable right now"));
+    } catch (err) {
+      toast.error(errorMessage(err, "Google sign-in is unavailable right now"));
       setPending(false);
     }
   };
