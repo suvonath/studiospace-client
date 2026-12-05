@@ -53,7 +53,7 @@ function isPast(booking: Booking): boolean {
 
 function getDisplayStatus(booking: Booking): DisplayBookingStatus {
   if (booking.status === "Cancelled") return "Cancelled";
-  if (booking.status === "Completed") return "Completed";
+  if ((booking.status as string) === "Completed") return "Completed";
   if (isPast(booking)) return "Completed";
   return booking.status;
 }
@@ -296,7 +296,7 @@ export default function MyBookingsPage() {
                 id="past-heading"
                 className="font-heading text-lg font-bold tracking-tight"
               >
-                Past &amp; cancelled
+                Past & cancelled
               </h2>
               <div className="mt-4 space-y-4 opacity-85">
                 {past.map(renderCard)}

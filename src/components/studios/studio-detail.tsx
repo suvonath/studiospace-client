@@ -80,6 +80,24 @@ export default function StudioDetail({ id }: { id: string }) {
     void load();
   }, [load]);
 
+  const handleDelete = async () => {
+    if (!studio) return;
+    setDeleting(true);
+    try {
+      await api(`/api/studios/${studio._id}`, {
+        method: "DELETE",
+      });
+      toast.success("Studio listing deleted");
+      setDeleteOpen(false);
+      router.push("/studios");
+      router.refresh();
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not delete this listing"));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const isOwner = Boolean(
     user &&
     studio &&
