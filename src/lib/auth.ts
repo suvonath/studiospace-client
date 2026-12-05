@@ -28,12 +28,37 @@ void globalForMongo.__studioSpaceMongoConnectPromise;
 
 const db = client.db("studiospace");
 
+const envBetterAuthUrl = process.env.BETTER_AUTH_URL?.replace(/\/+$/, "");
+const envPublicAuthUrl = process.env.NEXT_PUBLIC_BETTER_AUTH_URL?.replace(
+  /\/+$/,
+  "",
+);
+
+const baseURL = envBetterAuthUrl || envPublicAuthUrl;
+
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      envBetterAuthUrl,
+      envPublicAuthUrl,
+      "https://studiospace-client-yhqs.vercel.app",
+    ].filter((origin): origin is string => Boolean(origin)),
+  ),
+);
+
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+  baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
+  trustedOrigins,
   database: mongodbAdapter(db, {
     client,
   }),
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
   emailAndPassword: {
     enabled: true,
   },
