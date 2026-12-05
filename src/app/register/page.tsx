@@ -16,6 +16,7 @@ import { validateEmail, validateName, validatePassword } from "@/lib/validation"
 type FieldErrors = {
   name?: string;
   email?: string;
+  photoUrl?: string;
   password?: string;
 };
 
@@ -32,6 +33,15 @@ function Rule({ passed, children }: { passed: boolean; children: React.ReactNode
   );
 }
 
+function validatePhotoUrl(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (!/^https?:\/\/\S+$/i.test(trimmed)) {
+    return "Enter a valid http:// or https:// photo URL.";
+  }
+  return undefined;
+}
+
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -39,6 +49,7 @@ function RegisterForm() {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -56,10 +67,12 @@ function RegisterForm() {
     const nextErrors: FieldErrors = {};
     const nameError = validateName(name);
     const emailError = validateEmail(email);
+    const photoError = validatePhotoUrl(photoUrl);
     const passwordError = validatePassword(password);
 
     if (nameError) nextErrors.name = nameError;
     if (emailError) nextErrors.email = emailError;
+    if (photoError) nextErrors.photoUrl = photoError;
     if (passwordError) nextErrors.password = passwordError;
 
     setErrors(nextErrors);
@@ -67,13 +80,27 @@ function RegisterForm() {
 
     setPending(true);
     try {
-      const user = await register({
+      const payload: {
+        name: string;
+        email: string;
+        password: string;
+        image?: string;
+      } = {
         name: name.trim(),
         email: email.trim(),
         password,
-      });
-      toast.success(`Welcome to StudioSpace, ${user.name || user.email}`);
-      router.push(nextPath);
+      };
+      if (photoUrl.trim()) {
+        payload.image = photoUrl.trim();
+      }
+
+      const user = await register(payload);
+      toast.success(
+        `Account created for ${user?.name || user?.email || email.trim()}. Please sign in.`
+      );
+      const loginTarget =
+        nextPath !== "/" ? `/login?next=${encodeURIComponent(nextPath)}` : "/login";
+      router.push(loginTarget);
       router.refresh();
     } catch (error) {
       toast.error(errorMessage(error, "Could not create your account"));
@@ -150,6 +177,33 @@ function RegisterForm() {
           {errors.email && (
             <p id="email-error" className="mt-1.5 text-xs text-destructive">
               {errors.email}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="photoUrl"
+            className="mb-1.5 block text-sm font-medium text-foreground"
+          >
+            Photo URL
+          </label>
+          <Input
+            id="photoUrl"
+            type="url"
+            placeholder="https://example.com/avatar.jpg"
+            value={photoUrl}
+            onChange={(event) => {
+              setPhotoUrl(event.target.value);
+              clearError("photoUrl");
+            }}
+            aria-invalid={Boolean(errors.photoUrl)}
+            aria-describedby={errors.photoUrl ? "photo-error" : undefined}
+            className="bg-background"
+          />
+          {errors.photoUrl && (
+            <p id="photo-error" className="mt-1.5 text-xs text-destructive">
+              {errors.photoUrl}
             </p>
           )}
         </div>

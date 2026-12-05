@@ -80,23 +80,14 @@ export default function StudioDetail({ id }: { id: string }) {
     void load();
   }, [load]);
 
-  const isOwner =
-    Boolean(user && studio) &&
-    (user!.id === studio!.ownerId ||
-      user!.email.toLowerCase() === studio!.ownerEmail.toLowerCase());
-
-  const handleDelete = async () => {
-    setDeleting(true);
-    try {
-      await api(`/api/studios/${id}`, { method: "DELETE" });
-      toast.success("Listing deleted");
-      router.push("/my-listings");
-      router.refresh();
-    } catch (error) {
-      toast.error(errorMessage(error, "Could not delete this listing"));
-      setDeleting(false);
-    }
-  };
+  const isOwner = Boolean(
+    user &&
+    studio &&
+    ((user.id && studio.ownerId && user.id === studio.ownerId) ||
+      (user.email &&
+        studio.ownerEmail &&
+        user.email.toLowerCase() === studio.ownerEmail.toLowerCase())),
+  );
 
   if (loading) return <DetailSkeleton />;
 
@@ -273,8 +264,7 @@ export default function StudioDetail({ id }: { id: string }) {
 
             {studio.securityDeposit ? (
               <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Wallet size={13} />
-                ${studio.securityDeposit} refundable deposit
+                <Wallet size={13} />${studio.securityDeposit} refundable deposit
               </p>
             ) : null}
 

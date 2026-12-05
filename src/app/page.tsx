@@ -10,6 +10,7 @@ export default function HomePage() {
       <FeaturedStudios />
       <CategoryGrid />
       <HowItWorksAndGuarantee />
+      
     </div>
   );
 }

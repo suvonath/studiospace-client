@@ -16,35 +16,43 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RequireAuth } from "@/components/auth/require-auth";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import type { Booking, BookingStatus } from "@/types/booking";
 import type { Studio } from "@/types/studio";
+
+const DEFAULT_STATUS_STYLE =
+  "border-border bg-muted text-muted-foreground dark:bg-muted/30";
 
 const STATUS_STYLES: Record<BookingStatus, string> = {
   Pending:
     "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-400",
   Confirmed:
     "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400",
-  Cancelled:
-    "border-border bg-muted text-muted-foreground dark:bg-muted/30",
+  Cancelled: DEFAULT_STATUS_STYLE,
 };
 
-function initials(name: string, email: string): string {
-  const source = name.trim() || email;
-  return source
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
+function initials(name?: string | null, email?: string | null): string {
+  const source = (name ?? "").trim() || (email ?? "").trim();
+  if (!source) return "?";
+  return (
+    source
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "?"
+  );
 }
 
 /** Kept at module scope so the clock is read once per call, not in render. */
 function isUpcoming(booking: Booking): boolean {
-  if (booking.status === "Cancelled") return false;
-  const end = booking.endTime === "24:00" ? "23:59" : booking.endTime;
-  return new Date(`${booking.date}T${end}:00`).getTime() >= Date.now();
+  if (!booking || booking.status === "Cancelled" || !booking.date) return false;
+  const end =
+    booking.endTime === "24:00" || !booking.endTime
+      ? "23:59"
+      : booking.endTime;
+  const ts = new Date(`${booking.date}T${end}:00`).getTime();
+  return Number.isFinite(ts) && ts >= Date.now();
 }
 
 function DashboardContent() {
@@ -55,22 +63,23 @@ function DashboardContent() {
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Promise chain so the mount effect never writes state synchronously.
   const load = useCallback(() => {
     return Promise.allSettled([
-      api<{ data: Studio[] }>("/api/studios/mine"),
-      api<{ data: Booking[] }>("/api/bookings/mine"),
+      api<{ data?: Studio[] }>("/api/studios/mine"),
+      api<{ data?: Booking[] }>("/api/bookings/mine"),
       api<{ studioIds?: string[] }>("/api/wishlist"),
     ])
       .then(([listingsRes, bookingsRes, wishlistRes]) => {
         if (listingsRes.status === "fulfilled") {
           setListings(
-            Array.isArray(listingsRes.value.data) ? listingsRes.value.data : [],
+            Array.isArray(listingsRes.value?.data)
+              ? listingsRes.value.data
+              : [],
           );
         }
         if (bookingsRes.status === "fulfilled") {
           setBookings(
-            Array.isArray(bookingsRes.value.data)
+            Array.isArray(bookingsRes.value?.data)
               ? bookingsRes.value.data
               : [],
           );
@@ -80,7 +89,11 @@ function DashboardContent() {
           );
         }
         if (wishlistRes.status === "fulfilled") {
-          setWishlistIds(wishlistRes.value.studioIds ?? []);
+          setWishlistIds(
+            Array.isArray(wishlistRes.value?.studioIds)
+              ? wishlistRes.value.studioIds
+              : [],
+          );
         }
       })
       .finally(() => setLoading(false));
@@ -91,11 +104,19 @@ function DashboardContent() {
   }, [load]);
 
   const upcoming = bookings.filter(isUpcoming);
-  const pending = bookings.filter((booking) => booking.status === "Pending");
-  const confirmed = bookings.filter((booking) => booking.status === "Confirmed");
-  const spent = confirmed.reduce((sum, booking) => sum + booking.totalAmount, 0);
+  const pending = bookings.filter((booking) => booking?.status === "Pending");
+  const confirmed = bookings.filter(
+    (booking) => booking?.status === "Confirmed",
+  );
+  const spent = confirmed.reduce(
+    (sum, booking) => sum + (Number(booking?.totalAmount) || 0),
+    0,
+  );
   const estimatedEarnings = listings.length
-    ? listings.reduce((sum, listing) => sum + listing.hourlyRate * 8, 0)
+    ? listings.reduce(
+        (sum, listing) => sum + (Number(listing?.hourlyRate) || 0) * 8,
+        0,
+      )
     : 0;
 
   const stats = [
@@ -145,10 +166,12 @@ function DashboardContent() {
               Dashboard
             </p>
             <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight sm:text-3xl">
-              {user ? `Hey, ${(user.name || user.email).split(" ")[0]}` : "Welcome"}
+              {user
+                ? `Hey, ${(user.name || user.email || "Creator").split(" ")[0]}`
+                : "Welcome"}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {user ? user.email : ""}
+              {user?.email ?? ""}
             </p>
           </div>
         </div>
@@ -234,40 +257,47 @@ function DashboardContent() {
                     </Button>
                   </div>
                 ) : (
-                  bookings.slice(0, 5).map((booking) => (
-                    <article
-                      key={booking._id}
-                      className="flex items-center gap-4 rounded-xl border border-border bg-card p-4"
-                    >
-                      <img
-                        src={booking.studioImage}
-                        alt={booking.studioTitle}
-                        className="size-14 shrink-0 rounded-lg border border-border object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          href={`/studios/${booking.studioId}`}
-                          className="block truncate text-sm font-semibold transition-colors hover:text-[#C87545]"
-                        >
-                          {booking.studioTitle}
-                        </Link>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {booking.date} · {booking.startTime}–{booking.endTime}
-                        </p>
-                      </div>
-                      <div className="hidden text-right sm:block">
-                        <p className="text-sm font-semibold">
-                          ${booking.totalAmount.toLocaleString("en-US")}
-                        </p>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className={`shrink-0 ${STATUS_STYLES[booking.status]}`}
+                  bookings.slice(0, 5).map((booking) => {
+                    const statusStyle =
+                      STATUS_STYLES[booking.status] ?? DEFAULT_STATUS_STYLE;
+                    const amount = Number(booking.totalAmount) || 0;
+
+                    return (
+                      <article
+                        key={booking._id}
+                        className="flex items-center gap-4 rounded-xl border border-border bg-card p-4"
                       >
-                        {booking.status}
-                      </Badge>
-                    </article>
-                  ))
+                        <img
+                          src={booking.studioImage}
+                          alt={booking.studioTitle}
+                          className="size-14 shrink-0 rounded-lg border border-border object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/studios/${booking.studioId}`}
+                            className="block truncate text-sm font-semibold transition-colors hover:text-[#C87545]"
+                          >
+                            {booking.studioTitle}
+                          </Link>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {booking.date} · {booking.startTime}–
+                            {booking.endTime}
+                          </p>
+                        </div>
+                        <div className="hidden text-right sm:block">
+                          <p className="text-sm font-semibold">
+                            ${amount.toLocaleString("en-US")}
+                          </p>
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className={`shrink-0 ${statusStyle}`}
+                        >
+                          {booking.status || "Pending"}
+                        </Badge>
+                      </article>
+                    );
+                  })
                 )}
               </div>
 
@@ -330,7 +360,7 @@ function DashboardContent() {
                             {Number(listing.rating ?? 0).toFixed(1)}
                           </span>
                           <span>·</span>
-                          <span>${listing.hourlyRate}/hr</span>
+                          <span>${Number(listing.hourlyRate) || 0}/hr</span>
                         </p>
                       </div>
                       <Button variant="outline" size="sm" asChild>
@@ -410,9 +440,5 @@ function DashboardContent() {
 }
 
 export default function DashboardPage() {
-  return (
-    <RequireAuth>
-      <DashboardContent />
-    </RequireAuth>
-  );
+  return <DashboardContent />;
 }

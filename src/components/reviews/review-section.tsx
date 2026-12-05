@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -76,7 +77,6 @@ export function ReviewSection({ studio }: { studio: Studio }) {
   const [deleteTarget, setDeleteTarget] = useState<Review | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Promise chain so the mount effect never writes state synchronously.
   const load = useCallback(() => {
     return api<{ data: Review[] }>(`/api/reviews/${studio._id}`)
       .then((res) => setReviews(Array.isArray(res.data) ? res.data : []))
@@ -90,9 +90,12 @@ export function ReviewSection({ studio }: { studio: Studio }) {
     void load();
   }, [load]);
 
-  const isOwner =
-    Boolean(user) &&
-    user!.email.toLowerCase() === studio.ownerEmail.toLowerCase();
+  // Safely check studio ownership.
+  const isOwner = Boolean(
+    user?.email &&
+      studio?.ownerEmail &&
+      user.email.toLowerCase() === studio.ownerEmail.toLowerCase()
+  );
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -163,7 +166,6 @@ export function ReviewSection({ studio }: { studio: Studio }) {
         </span>
       </div>
 
-      {/* Post a review */}
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -220,7 +222,6 @@ export function ReviewSection({ studio }: { studio: Studio }) {
         </div>
       </form>
 
-      {/* Review list */}
       <div className="mt-6 space-y-4">
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => (
@@ -260,7 +261,10 @@ export function ReviewSection({ studio }: { studio: Studio }) {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
+                    <div
+                      className="flex items-center gap-0.5"
+                      aria-label={`${review.rating} out of 5 stars`}
+                    >
                       {[1, 2, 3, 4, 5].map((star) => (
                         <Star
                           key={star}

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { RequireAuth } from "@/components/auth/require-auth";
 import StudioForm from "@/components/studios/studio-form";
 
 export const metadata: Metadata = {
@@ -9,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function AddStudioPage() {
   return (
-    <RequireAuth>
+   
       <div className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#C87545]">
           Host with us
@@ -26,6 +25,6 @@ export default function AddStudioPage() {
           <StudioForm />
         </div>
       </div>
-    </RequireAuth>
+    
   );
 }

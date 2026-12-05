@@ -19,11 +19,15 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
 import type { Booking, BookingStatus } from "@/types/booking";
 
-const STATUS_STYLES: Record<BookingStatus, string> = {
+type DisplayBookingStatus = BookingStatus | "Completed";
+
+const STATUS_STYLES: Record<DisplayBookingStatus, string> = {
   Pending:
     "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-400",
   Confirmed:
     "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-400",
+  Completed:
+    "border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-400",
   Cancelled:
     "border-border bg-muted text-muted-foreground dark:bg-muted/30",
 };
@@ -40,8 +44,18 @@ function formatDate(value: string): string {
 }
 
 function isPast(booking: Booking): boolean {
-  const end = new Date(`${booking.date}T${booking.endTime === "24:00" ? "23:59" : booking.endTime}:00`);
+  const end = new Date(
+    `${booking.date}T${booking.endTime === "24:00" ? "23:59" : booking.endTime}:00`,
+  );
+  if (Number.isNaN(end.getTime())) return false;
   return end.getTime() < Date.now();
+}
+
+function getDisplayStatus(booking: Booking): DisplayBookingStatus {
+  if (booking.status === "Cancelled") return "Cancelled";
+  if (booking.status === "Completed") return "Completed";
+  if (isPast(booking)) return "Completed";
+  return booking.status;
 }
 
 export default function MyBookingsPage() {
@@ -52,7 +66,6 @@ export default function MyBookingsPage() {
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
-  // Promise chain so the mount effect never writes state synchronously.
   const load = useCallback(() => {
     return api<{ data: Booking[] }>("/api/bookings/mine")
       .then((res) => setBookings(Array.isArray(res.data) ? res.data : []))
@@ -98,8 +111,8 @@ export default function MyBookingsPage() {
   );
 
   const renderCard = (booking: Booking) => {
-    const canCancel =
-      booking.status !== "Cancelled" && !isPast(booking);
+    const displayStatus = getDisplayStatus(booking);
+    const canCancel = booking.status === "Pending" && !isPast(booking);
 
     return (
       <article
@@ -135,9 +148,9 @@ export default function MyBookingsPage() {
 
               <Badge
                 variant="outline"
-                className={`shrink-0 ${STATUS_STYLES[booking.status]}`}
+                className={`shrink-0 ${STATUS_STYLES[displayStatus]}`}
               >
-                {booking.status}
+                {displayStatus}
               </Badge>
             </div>
 
@@ -200,7 +213,7 @@ export default function MyBookingsPage() {
                   Cancel booking
                 </Button>
               )}
-              {booking.status === "Pending" && canCancel && (
+              {canCancel && (
                 <span className="text-xs text-muted-foreground">
                   Waiting for the host to confirm
                 </span>
@@ -229,11 +242,7 @@ export default function MyBookingsPage() {
           </p>
         </div>
 
-        <Button
-          asChild
-          variant="outline"
-          className="gap-2"
-        >
+        <Button asChild variant="outline" className="gap-2">
           <Link href="/studios">
             <Plus size={15} />
             Book another studio

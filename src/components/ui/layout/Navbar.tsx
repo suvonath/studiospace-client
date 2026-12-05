@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -23,14 +22,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
@@ -52,6 +53,7 @@ const accountLinks = [
 
 function initials(name: string, email: string): string {
   const source = name.trim() || email;
+
   return source
     .split(/\s+/)
     .slice(0, 2)
@@ -59,7 +61,18 @@ function initials(name: string, email: string): string {
     .join("");
 }
 
-/** Light/dark switch (Challenge 3). */
+function getUserAvatarUrl(user: unknown): string | undefined {
+  if (!user || typeof user !== "object") return undefined;
+  const record = user as Record<string, unknown>;
+  const candidate =
+    typeof record.image === "string" && record.image.trim()
+      ? record.image.trim()
+      : typeof record.photoURL === "string" && record.photoURL.trim()
+        ? record.photoURL.trim()
+        : undefined;
+  return candidate;
+}
+
 function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -67,8 +80,6 @@ function ThemeToggle({ className }: { className?: string }) {
   const isDark = mounted && resolvedTheme === "dark";
 
   useEffect(() => {
-    // Deferred one microtask so the first client render still matches the
-    // server markup, then flips the flag once hydration is done.
     queueMicrotask(() => setMounted(true));
   }, []);
 
@@ -92,15 +103,22 @@ export default function Navbar() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
 
+  const avatarUrl = getUserAvatarUrl(user);
+
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const handleLogout = async () => {
-    await logout();
-    toast.success("Signed out successfully");
-    router.push("/");
+    try {
+      await logout();
+      toast.success("Signed out successfully");
+      router.push("/");
+    } catch (error) {
+      console.error("Logout failed:", error);
+      toast.error("Could not sign out. Please try again.");
+    }
   };
 
   return (
@@ -127,9 +145,7 @@ export default function Navbar() {
               key={link.href}
               href={link.href}
               className={`text-sm font-medium transition-colors hover:text-[#C87545] ${
-                isActive(link.href)
-                  ? "text-[#C87545]"
-                  : "text-muted-foreground"
+                isActive(link.href) ? "text-[#C87545]" : "text-muted-foreground"
               }`}
             >
               {link.name}
@@ -137,7 +153,7 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Desktop actions */}
+        {/* Desktop Actions */}
         <div className="hidden items-center gap-3 lg:flex">
           <ThemeToggle />
 
@@ -147,7 +163,10 @@ export default function Navbar() {
                 <Link href="/login">Login</Link>
               </Button>
 
-              <Button asChild className="bg-[#C87545] text-white hover:bg-[#B66538]">
+              <Button
+                asChild
+                className="bg-[#C87545] text-white hover:bg-[#B66538]"
+              >
                 <Link href="/register">Get Started</Link>
               </Button>
             </>
@@ -160,13 +179,17 @@ export default function Navbar() {
                 className="flex size-9 items-center justify-center rounded-full border border-border outline-none transition-colors hover:border-[#C87545]"
               >
                 <Avatar className="size-8">
-                  {user.image ? (
+                  {avatarUrl && (
                     <AvatarImage
-                      src={user.image}
+                      src={avatarUrl}
                       alt={user.name || user.email}
                       className="object-cover"
+                      onError={() => {
+                        console.warn("Avatar image failed to load:", avatarUrl);
+                      }}
                     />
-                  ) : null}
+                  )}
+
                   <AvatarFallback className="bg-[#C87545] text-xs font-semibold text-white">
                     {initials(user.name, user.email)}
                   </AvatarFallback>
@@ -174,25 +197,30 @@ export default function Navbar() {
               </DropdownMenuTrigger>
 
               <DropdownMenuContent align="end" className="w-60">
-                <DropdownMenuLabel className="truncate text-sm">
-                  {user.name || user.email}
-                </DropdownMenuLabel>
+                <DropdownMenuGroup>
+                  {accountLinks.map((link) => (
+                    <DropdownMenuItem
+                      key={link.href}
+                      render={
+                        <Link
+                          href={link.href}
+                          className="flex items-center gap-2.5"
+                        />
+                      }
+                    >
+                      <link.icon size={15} />
+                      {link.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+
                 <DropdownMenuSeparator />
 
-                {accountLinks.map((link) => (
-                  <DropdownMenuItem
-                    key={link.href}
-                    onSelect={() => router.push(link.href)}
-                    className="gap-2.5"
-                  >
-                    <link.icon size={15} />
-                    {link.name}
-                  </DropdownMenuItem>
-                ))}
-
-                <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onSelect={() => void handleLogout()}
+                  onClick={() => {
+                    console.log("Sign out clicked");
+                    void handleLogout();
+                  }}
                   className="gap-2.5 text-destructive focus:text-destructive"
                 >
                   <LogOut size={15} />
@@ -252,6 +280,30 @@ export default function Navbar() {
               <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6">
                 {user ? (
                   <>
+                    <div className="flex items-center gap-3 px-4 pb-3">
+                      <Avatar className="size-9">
+                        {avatarUrl && (
+                          <AvatarImage
+                            src={avatarUrl}
+                            alt={user.name || user.email}
+                            onError={() => {
+                              console.warn(
+                                "Mobile avatar image failed to load:",
+                                avatarUrl,
+                              );
+                            }}
+                          />
+                        )}
+                        <AvatarFallback className="bg-[#C87545] text-white">
+                          {initials(user.name, user.email)}
+                        </AvatarFallback>
+                      </Avatar>
+
+                      <span className="truncate text-sm font-medium">
+                        {user.name || user.email}
+                      </span>
+                    </div>
+
                     {accountLinks.map((link) => (
                       <SheetClose
                         key={link.href}

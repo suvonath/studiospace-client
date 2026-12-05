@@ -9,16 +9,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api } from "@/lib/api";
-import type { AuthResponse, AuthUser, LoginInput, RegisterInput } from "@/types/user";
+
+import { authClient } from "@/lib/auth-client";
+import type { AuthUser, LoginInput, RegisterInput } from "@/types/user";
 
 interface AuthContextValue {
-  /** Current user, or null when signed out. */
   user: AuthUser | null;
-  /** True until the initial /api/auth/me check has settled. */
   loading: boolean;
   login: (input: LoginInput) => Promise<AuthUser>;
-  register: (input: RegisterInput) => Promise<AuthUser>;
+  register: (input: RegisterInput & { image?: string; photoURL?: string }) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -29,53 +28,108 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  /**
-   * Reads the HTTPOnly JWT (and, right after Google OAuth, the BetterAuth
-   * session) on every cold load. Never redirects — private routes wait on
-   * `loading` so a page reload keeps the user signed in.
-   *
-   * Written as a promise chain so every state update happens inside a
-   * callback (never synchronously in the mount effect).
-   */
-  const refresh = useCallback(() => {
-    return api<AuthResponse>("/api/auth/me")
-      .then((res) => setUser(res.user ?? null))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
+  // Check the current Better Auth session
+  const refresh = useCallback(async () => {
+    try {
+      const { data, error } = await authClient.getSession();
+
+      if (error) {
+        throw error;
+      }
+
+      setUser((data?.user ?? null) as AuthUser | null);
+    } catch (error) {
+      console.error("Session check failed:", error);
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  // Check session when the application loads
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
+  // Register a new user
+  const register = useCallback(
+    async (input: RegisterInput & { image?: string; photoURL?: string }) => {
+      const photo = (input.image || input.photoURL || "").trim();
+
+      const { data, error } = await authClient.signUp.email({
+        name: input.name.trim(),
+        email: input.email.trim(),
+        password: input.password,
+        ...(photo ? { image: photo } : {}),
+      });
+
+      if (error) {
+        throw new Error(error.message || "Could not create your account");
+      }
+
+      if (!data?.user) {
+        throw new Error("Registration failed. User was not returned.");
+      }
+
+      const resolvedUser = {
+        ...data.user,
+        image: data.user.image || photo || null,
+      } as AuthUser;
+
+      setUser(resolvedUser);
+
+      return resolvedUser;
+    },
+    [],
+  );
+
+  // Sign in an existing user
   const login = useCallback(async (input: LoginInput) => {
-    const res = await api<AuthResponse>("/api/auth/login", {
-      method: "POST",
-      body: input,
+    const { data, error } = await authClient.signIn.email({
+      email: input.email.trim(),
+      password: input.password,
     });
-    if (res.user) setUser(res.user);
-    return res.user as AuthUser;
+
+    if (error) {
+      throw new Error(error.message || "Could not sign in");
+    }
+
+    if (!data?.user) {
+      throw new Error("Login failed. User was not returned.");
+    }
+
+    setUser(data.user as AuthUser);
+
+    return data.user as AuthUser;
   }, []);
 
-  const register = useCallback(async (input: RegisterInput) => {
-    const res = await api<AuthResponse>("/api/auth/register", {
-      method: "POST",
-      body: input,
-    });
-    if (res.user) setUser(res.user);
-    return res.user as AuthUser;
-  }, []);
-
+  // Sign out the current user
   const logout = useCallback(async () => {
     try {
-      await api("/api/auth/logout", { method: "POST" });
-    } finally {
+      const result = await authClient.signOut();
+
+      console.log("Better Auth sign out response:", result);
+
+      if (result.error) {
+        throw new Error(result.error.message || "Could not sign out");
+      }
+
       setUser(null);
+    } catch (error) {
+      console.error("Sign out error:", error);
+      throw error;
     }
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, loading, login, register, logout, refresh }),
+    () => ({
+      user,
+      loading,
+      login,
+      register,
+      logout,
+      refresh,
+    }),
     [user, loading, login, register, logout, refresh],
   );
 
@@ -84,8 +138,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
+
   if (!context) {
     throw new Error("useAuth must be used inside an AuthProvider");
   }
+
   return context;
 }

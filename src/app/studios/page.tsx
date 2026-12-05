@@ -49,7 +49,14 @@ function StudiosContent() {
         );
         setStudios(Array.isArray(res.data) ? res.data : []);
       } catch (error) {
-        if ((error as Error).name === "AbortError") return;
+        if (
+          error instanceof Error &&
+          (error.name === "AbortError" || error.name === "CanceledError")
+        ) {
+          return;
+        }
+
+        console.error("Failed to load studios:", error);
         toast.error(errorMessage(error, "Could not load studios"));
       } finally {
         if (!controller.signal.aborted) setLoading(false);

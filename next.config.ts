@@ -6,16 +6,20 @@ const backendUrl =
 
 const nextConfig: NextConfig = {
   async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${backendUrl}/api/:path*`,
-      },
-      {
-        source: "/backend-health",
-        destination: `${backendUrl}/health`,
-      },
-    ];
+    return {
+      afterFiles: [
+        {
+          // Proxy backend API requests, excluding Better Auth routes.
+          source: "/api/:path((?!auth(?:/|$)).*)",
+          destination: `${backendUrl}/api/:path`,
+        },
+        {
+          // Proxy backend health checks.
+          source: "/backend-health",
+          destination: `${backendUrl}/health`,
+        },
+      ],
+    };
   },
 };
 

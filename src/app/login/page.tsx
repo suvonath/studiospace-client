@@ -94,12 +94,25 @@ function LoginForm() {
         </div>
 
         <div>
-          <label
-            htmlFor="password"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
-            Password
-          </label>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium text-foreground"
+            >
+              Password
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                toast.info(
+                  "Password reset is disabled for this evaluation build."
+                )
+              }
+              className="text-xs font-medium text-[#C87545] hover:underline"
+            >
+              Forgot password?
+            </button>
+          </div>
           <div className="relative">
             <Input
               id="password"

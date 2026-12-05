@@ -28,7 +28,7 @@ export default function NotFound() {
         >
           <Link href="/">
             <Home size={15} />
-            Back home
+            Return to Home
           </Link>
         </Button>
         <Button asChild variant="outline" className="gap-2">

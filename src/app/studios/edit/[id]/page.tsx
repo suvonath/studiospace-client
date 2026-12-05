@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { RequireAuth } from "@/components/auth/require-auth";
+// import { RequireAuth } from "@/components/auth/require-auth";
 import EditStudioForm from "@/components/studios/edit-studio-form";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export default async function EditStudioPage({
   }
 
   return (
-    <RequireAuth>
+    
       <div className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
         <p className="text-xs font-semibold uppercase tracking-widest text-[#C87545]">
           Host with us
@@ -38,6 +38,6 @@ export default async function EditStudioPage({
           <EditStudioForm id={id} />
         </div>
       </div>
-    </RequireAuth>
+    
   );
 }

@@ -1,16 +1,16 @@
 export type StudioCategory =
-  | "Photo Studio"
-  | "Film Stage"
-  | "Podcast Lounge"
-  | "Music Suite"
-  | "Workshop";
+  | "Photo Studios"
+  | "Sound Stages"
+  | "Podcast Rooms"
+  | "Music Suites"
+  | "Art Workshops";
 
 export const STUDIO_CATEGORIES: StudioCategory[] = [
-  "Photo Studio",
-  "Film Stage",
-  "Podcast Lounge",
-  "Music Suite",
-  "Workshop",
+  "Photo Studios",
+  "Sound Stages",
+  "Podcast Rooms",
+  "Music Suites",
+  "Art Workshops",
 ];
 
 export interface Studio {
@@ -36,5 +36,12 @@ export interface Studio {
 
 export type StudioInput = Omit<
   Studio,
-  "_id" | "rating" | "reviewCount" | "ownerName" | "ownerEmail" | "ownerId" | "createdAt" | "updatedAt"
+  | "_id"
+  | "rating"
+  | "reviewCount"
+  | "ownerName"
+  | "ownerEmail"
+  | "ownerId"
+  | "createdAt"
+  | "updatedAt"
 >;
